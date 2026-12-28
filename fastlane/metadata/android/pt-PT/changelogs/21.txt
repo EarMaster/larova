@@ -1,0 +1,1 @@
+Nos mosaicos de chamada pode agora mover uma pessoa para cima ou para baixo. Antes de remover uma linha, é pedida confirmação, para que nada desapareça por engano. Os mosaicos traduzidos mostram sempre os números de telefone, as moradas e as marcações atuais, e as traduções deixam de perder linhas. O ícone da aplicação fica melhor nos telemóveis Samsung.

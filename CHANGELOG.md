@@ -17,6 +17,8 @@ file in the repo, this one has no column limit.
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-28
+
 ### Added
 - The people on a call tile can be moved up or down, so the number that matters most can come first. The order changes in every language of the tile.
 

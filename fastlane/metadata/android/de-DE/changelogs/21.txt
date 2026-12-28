@@ -1,0 +1,1 @@
+Auf Anruf-Kacheln können Sie eine Person jetzt nach oben oder unten verschieben. Vor dem Entfernen einer Zeile wird nachgefragt, damit nichts aus Versehen verschwindet. Übersetzte Kacheln zeigen immer Ihre aktuellen Telefonnummern, Adressen und Häkchen, und Übersetzungen verlieren keine Zeilen mehr. Das App-Symbol passt jetzt besser auf Samsung-Geräte.

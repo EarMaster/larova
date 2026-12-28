@@ -1,0 +1,1 @@
+You can now move a person up or down on a call tile. Removing a line asks you to confirm first, so nothing disappears by mistake. Translated tiles always show your current phone numbers, addresses and ticks, and translations no longer lose lines. The app icon fits Samsung phones better.

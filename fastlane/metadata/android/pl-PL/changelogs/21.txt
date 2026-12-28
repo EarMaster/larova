@@ -1,0 +1,1 @@
+Na kafelkach połączeń możesz teraz przesunąć osobę w górę lub w dół. Przed usunięciem wiersza aplikacja poprosi o potwierdzenie, żeby nic nie zniknęło przez pomyłkę. Przetłumaczone kafelki zawsze pokazują aktualne numery telefonów, adresy i zaznaczenia, a tłumaczenia nie tracą już wierszy. Ikona aplikacji lepiej wygląda na telefonach Samsung.
