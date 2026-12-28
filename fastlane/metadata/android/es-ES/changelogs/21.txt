@@ -1,0 +1,1 @@
+En las tarjetas de llamada ahora puedes mover a una persona hacia arriba o hacia abajo. Antes de quitar una línea se pide confirmación, para que nada desaparezca por error. Las tarjetas traducidas muestran siempre tus números de teléfono, direcciones y marcas actuales, y las traducciones ya no pierden líneas. El icono de la app se ve mejor en los móviles Samsung.

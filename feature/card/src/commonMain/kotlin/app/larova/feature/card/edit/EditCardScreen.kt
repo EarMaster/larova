@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -54,7 +55,9 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.larova.core.domain.model.CardType
 import app.larova.core.domain.model.MAX_TABLE_COLUMNS
@@ -64,6 +67,7 @@ import app.larova.core.ui.icon.BackArrow
 import app.larova.core.ui.icon.Lock
 import app.larova.core.ui.icon.Symbols
 import app.larova.core.ui.icon.Translate
+import app.larova.core.ui.icon.Trash
 import app.larova.core.ui.icon.symbolImage
 import app.larova.core.ui.resources.Res
 import app.larova.core.ui.resources.cd_move_down
@@ -115,6 +119,7 @@ import app.larova.core.ui.resources.edit_record
 import app.larova.core.ui.resources.edit_record_failed
 import app.larova.core.ui.resources.edit_record_stop
 import app.larova.core.ui.resources.edit_recording
+import app.larova.core.ui.resources.edit_remove
 import app.larova.core.ui.resources.edit_remove_picture
 import app.larova.core.ui.resources.edit_reset_daily
 import app.larova.core.ui.resources.edit_row_number
@@ -282,6 +287,7 @@ private fun TypeFields(state: EditUiState, callbacks: EditCardCallbacks) {
                 onChange = callbacks.onItemChange,
                 onAdd = callbacks.onAddItem,
                 onRemove = callbacks.onRemoveItem,
+                alwaysAsk = state.translating,
             )
             // Whether the ticks clear overnight is the tile's behaviour, not one of its words.
             if (!state.translating) {
@@ -308,6 +314,7 @@ private fun TypeFields(state: EditUiState, callbacks: EditCardCallbacks) {
             onValueChange = callbacks.onNoteChange,
             label = { Text(stringResource(Res.string.edit_note_text)) },
             minLines = MIN_NOTE_LINES,
+            keyboardOptions = ProseKeyboard,
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -332,7 +339,7 @@ private fun TypeFields(state: EditUiState, callbacks: EditCardCallbacks) {
                 } else {
                     null
                 },
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
                 ),
                 modifier = Modifier.fillMaxWidth(),
@@ -341,12 +348,14 @@ private fun TypeFields(state: EditUiState, callbacks: EditCardCallbacks) {
                 value = state.linkCaption,
                 onValueChange = callbacks.onLinkCaptionChange,
                 label = { Text(stringResource(Res.string.edit_link_caption)) },
+                keyboardOptions = ProseKeyboard,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = state.webLabel,
                 onValueChange = callbacks.onWebLabelChange,
                 label = { Text(stringResource(Res.string.edit_web_label)) },
+                keyboardOptions = ProseKeyboard,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -422,6 +431,7 @@ private fun MediaFields(state: EditUiState, callbacks: EditCardCallbacks) {
             value = state.mediaCaption,
             onValueChange = callbacks.onMediaCaptionChange,
             label = { Text(stringResource(Res.string.edit_media_caption)) },
+            keyboardOptions = ProseKeyboard,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -545,8 +555,8 @@ private fun CallFields(
     ) {
         state.contacts.forEachIndexed { index, contact ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // The heading and the way to remove a row only appear once there is more than
-                // one person to tell apart. On a tile with a single number they would be two
+                // The heading and the ways to move or remove a row only appear once there is more than
+                // one person to tell apart. On a tile with a single number they would be
                 // controls asking about a problem nobody has.
                 if (state.contacts.size > 1) {
                     val label = stringResource(Res.string.edit_contact_number, index + 1)
@@ -561,22 +571,24 @@ private fun CallFields(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(
-                            onClick = { callbacks.onRemoveContact(index) },
-                            modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
-                        ) {
-                            Icon(
-                                imageVector = BackArrow,
-                                contentDescription =
-                                    stringResource(Res.string.cd_remove_line, label),
-                            )
-                        }
+                        LineControls(
+                            label = label,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < state.contacts.lastIndex,
+                            canRemove = true,
+                            content = listOf(contact.name, contact.number, contact.relation),
+                            alwaysAsk = state.translating,
+                            onMoveUp = { callbacks.onMoveContact(index, -1) },
+                            onMoveDown = { callbacks.onMoveContact(index, 1) },
+                            onRemove = { callbacks.onRemoveContact(index) },
+                        )
                     }
                 }
                 OutlinedTextField(
                     value = contact.name,
                     onValueChange = { callbacks.onContactChange(index, contact.copy(name = it)) },
                     label = { Text(stringResource(Res.string.edit_call_name)) },
+                    keyboardOptions = NameKeyboard,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -587,7 +599,7 @@ private fun CallFields(
                     // can tell which of them is which.
                     enabled = !state.translating,
                     label = { Text(stringResource(Res.string.edit_call_number)) },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Phone,
                     ),
                     modifier = Modifier.fillMaxWidth(),
@@ -596,6 +608,7 @@ private fun CallFields(
                     value = contact.relation,
                     onValueChange = { callbacks.onContactChange(index, contact.copy(relation = it)) },
                     label = { Text(stringResource(Res.string.edit_call_relation)) },
+                    keyboardOptions = ProseKeyboard,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 // Who appears on the help sheet is the tile's, not a language's.
@@ -658,6 +671,7 @@ private fun AppLinkFields(state: EditUiState, callbacks: EditCardCallbacks) {
             value = state.linkCaption,
             onValueChange = callbacks.onLinkCaptionChange,
             label = { Text(stringResource(Res.string.edit_link_caption)) },
+            keyboardOptions = ProseKeyboard,
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -665,6 +679,7 @@ private fun AppLinkFields(state: EditUiState, callbacks: EditCardCallbacks) {
             value = state.appLabel,
             onValueChange = callbacks.onAppLabelChange,
             label = { Text(stringResource(Res.string.edit_app_label)) },
+            keyboardOptions = ProseKeyboard,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -707,6 +722,7 @@ private fun TableFields(state: EditUiState, callbacks: EditCardCallbacks) {
                             value = column,
                             onValueChange = { callbacks.onColumnChange(index, it) },
                             label = { Text(label) },
+                            keyboardOptions = ProseKeyboard,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         LineControls(
@@ -716,6 +732,10 @@ private fun TableFields(state: EditUiState, callbacks: EditCardCallbacks) {
                             // The last column cannot go: a table with no columns has nowhere to
                             // put a value, and the editor would have nothing left to type into.
                             canRemove = state.columns.size > 1,
+                            // The cells as well as the heading, because they go with it.
+                            content = listOf(column) +
+                                state.rows.map { it.getOrNull(index).orEmpty() },
+                            alwaysAsk = state.translating,
                             onMoveUp = { callbacks.onMoveColumn(index, -1) },
                             onMoveDown = { callbacks.onMoveColumn(index, 1) },
                             onRemove = { callbacks.onRemoveColumn(index) },
@@ -752,6 +772,8 @@ private fun TableFields(state: EditUiState, callbacks: EditCardCallbacks) {
                                 canMoveUp = rowIndex > 0,
                                 canMoveDown = rowIndex < state.rows.lastIndex,
                                 canRemove = true,
+                                content = row,
+                                alwaysAsk = state.translating,
                                 onMoveUp = { callbacks.onMoveRow(rowIndex, -1) },
                                 onMoveDown = { callbacks.onMoveRow(rowIndex, 1) },
                                 onRemove = { callbacks.onRemoveRow(rowIndex) },
@@ -765,6 +787,7 @@ private fun TableFields(state: EditUiState, callbacks: EditCardCallbacks) {
                                 value = row.getOrNull(columnIndex).orEmpty(),
                                 onValueChange = { callbacks.onCellChange(rowIndex, columnIndex, it) },
                                 label = { Text(heading) },
+                                keyboardOptions = ProseKeyboard,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -804,18 +827,16 @@ private fun StepList(state: EditUiState, callbacks: EditCardCallbacks) {
                             value = step.text,
                             onValueChange = { callbacks.onStepChange(index, it) },
                             label = { Text(label) },
+                            keyboardOptions = ProseKeyboard,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(
-                            onClick = { callbacks.onRemoveStep(index) },
-                            modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
-                        ) {
-                            Icon(
-                                imageVector = BackArrow,
-                                contentDescription =
-                                    stringResource(Res.string.cd_remove_line, label),
-                            )
-                        }
+                        RemoveButton(
+                            label = label,
+                            content = listOf(step.text),
+                            // A picture is content too, and it has no words to show for itself.
+                            alwaysAsk = state.translating || step.mediaId != null,
+                            onRemove = { callbacks.onRemoveStep(index) },
+                        )
                     }
                     // The picture stays on screen while a language is being written, without the
                     // buttons that change it: a step's picture is the same picture in every
@@ -927,6 +948,8 @@ private fun LineList(
     onChange: (Int, String) -> Unit,
     onAdd: () -> Unit,
     onRemove: (Int) -> Unit,
+    /** See [RemoveButton]. */
+    alwaysAsk: Boolean,
     /**
      * Whether the list's own shape can change here.
      *
@@ -949,21 +972,16 @@ private fun LineList(
                         value = line,
                         onValueChange = { onChange(index, it) },
                         label = { Text(lineLabel) },
+                        keyboardOptions = ProseKeyboard,
                         modifier = Modifier.weight(1f),
                     )
                     if (structural) {
-                        IconButton(
-                            onClick = { onRemove(index) },
-                            modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
-                        ) {
-                            Icon(
-                                // The arrow points back the way a line leaves the list; it mirrors
-                                // in right-to-left layouts with everything else directional.
-                                imageVector = BackArrow,
-                                contentDescription =
-                                    stringResource(Res.string.cd_remove_line, lineLabel),
-                            )
-                        }
+                        RemoveButton(
+                            label = lineLabel,
+                            content = listOf(line),
+                            alwaysAsk = alwaysAsk,
+                            onRemove = { onRemove(index) },
+                        )
                     }
                 }
             }
@@ -1234,6 +1252,7 @@ private fun TileForm(
                         } else {
                             null
                         },
+                        keyboardOptions = ProseKeyboard,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -1241,6 +1260,7 @@ private fun TileForm(
                         value = state.subtitle,
                         onValueChange = callbacks.onSubtitleChange,
                         label = { Text(stringResource(Res.string.edit_subtitle)) },
+                        keyboardOptions = ProseKeyboard,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -1353,7 +1373,7 @@ private fun TileForm(
 }
 
 /**
- * Move one line of a table up or down, or take it out.
+ * Move one line of a table, or one person on a call tile, up or down, or take it out.
  *
  * The same three controls for a column as for a row, because they are the same question asked of
  * the two directions a table has. Up and down rather than start and end even for columns: in the
@@ -1370,6 +1390,8 @@ private fun LineControls(
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     canRemove: Boolean,
+    content: List<String>,
+    alwaysAsk: Boolean,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
@@ -1405,18 +1427,99 @@ private fun LineControls(
             // that removes it read as three directions when they sit flush together — and the one
             // that is not a direction is the one that cannot be undone.
             Spacer(modifier = Modifier.width(16.dp))
-            IconButton(
-                onClick = onRemove,
-                modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
-            ) {
-                Icon(
-                    imageVector = BackArrow,
-                    contentDescription = stringResource(Res.string.cd_remove_line, label),
-                )
-            }
+            RemoveButton(
+                label = label,
+                content = content,
+                alwaysAsk = alwaysAsk,
+                onRemove = onRemove,
+            )
         }
     }
 }
+
+/**
+ * Takes one line out of a list, and asks first when there is something on it to lose.
+ *
+ * The question shows what is about to go rather than describing it. "Remove Person 2?" is a
+ * question about a position; a name and a number is something a parent can recognise as the wrong
+ * one. An empty line goes at once, because asking about nothing teaches people to press through
+ * the question that matters.
+ *
+ * [alwaysAsk] is for when the form cannot see everything that would be lost: a picture on a step,
+ * or a tile open in another language, where a line still empty here may be full in the others.
+ */
+@Composable
+private fun RemoveButton(
+    label: String,
+    content: List<String>,
+    alwaysAsk: Boolean,
+    onRemove: () -> Unit,
+) {
+    var asking by remember { mutableStateOf(false) }
+    val written = content.filter { it.isNotBlank() }
+    val description = stringResource(Res.string.cd_remove_line, label)
+
+    IconButton(
+        onClick = { if (alwaysAsk || written.isNotEmpty()) asking = true else onRemove() },
+        modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+    ) {
+        Icon(imageVector = Trash, contentDescription = description)
+    }
+
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(description) },
+            text = if (written.isEmpty()) {
+                null
+            } else {
+                {
+                    Text(
+                        text = written.joinToString("\n"),
+                        maxLines = MAX_REMOVED_LINES,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        onRemove()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(Res.string.edit_remove),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) {
+                    Text(stringResource(Res.string.edit_cancel))
+                }
+            },
+        )
+    }
+}
+
+/** Enough to recognise what is going, without a long step pushing the buttons off the dialog. */
+private const val MAX_REMOVED_LINES = 6
+
+/**
+ * What the editor asks of the keyboard for anything written in sentences.
+ *
+ * Both are requests a keyboard is free to ignore. Correction is what Compose asks for anyway and is
+ * named so that it stays asked for; the capital at the start of a sentence is not, and without it
+ * every step of a guide began in lower case unless somebody reached for shift.
+ */
+private val ProseKeyboard = KeyboardOptions(
+    capitalization = KeyboardCapitalization.Sentences,
+    autoCorrectEnabled = true,
+)
+
+/** A person's name: a capital on every word. */
+private val NameKeyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
 
 private const val QUARTER_TURN = 90f
 
@@ -1529,6 +1632,8 @@ data class EditCardCallbacks(
     val onContactChange: (Int, ContactDraft) -> Unit,
     val onAddContact: () -> Unit,
     val onRemoveContact: (Int) -> Unit,
+    /** Second argument is -1 or 1, as it is for a table row. */
+    val onMoveContact: (Int, Int) -> Unit,
     val onWebUrlChange: (String) -> Unit,
     val onWebLabelChange: (String) -> Unit,
     val onLinkCaptionChange: (String) -> Unit,
@@ -1615,6 +1720,7 @@ fun EditCardViewModel.callbacks(
     onContactChange = ::onContactChange,
     onAddContact = ::onAddContact,
     onRemoveContact = ::onRemoveContact,
+    onMoveContact = ::onMoveContact,
     onWebUrlChange = ::onWebUrlChange,
     onWebLabelChange = ::onWebLabelChange,
     onLinkCaptionChange = ::onLinkCaptionChange,

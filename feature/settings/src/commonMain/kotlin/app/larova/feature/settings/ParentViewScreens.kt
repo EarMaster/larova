@@ -188,6 +188,7 @@ fun PinSetupScreen(
                 },
                 imeAction = ImeAction.Next,
                 onSubmit = {},
+                hint = stringResource(Res.string.view_pin_digits_only),
             )
 
             PinField(
@@ -201,6 +202,7 @@ fun PinSetupScreen(
                 },
                 imeAction = ImeAction.Done,
                 onSubmit = onSave,
+                hint = stringResource(Res.string.view_pin_digits_only),
             )
 
             Button(
@@ -235,6 +237,12 @@ private fun PinField(
     imeAction: ImeAction,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
+    /**
+     * What the field takes, said before anything is typed. For choosing a PIN only: which keys
+     * appear is the keyboard's decision, and a letter typed here is dropped without a word. When
+     * unlocking there is nothing to explain — the PIN exists, so it is digits already.
+     */
+    hint: String? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -244,7 +252,7 @@ private fun PinField(
         label = { Text(label) },
         singleLine = true,
         isError = errorText != null,
-        supportingText = errorText?.let { { Text(it) } },
+        supportingText = (errorText ?: hint)?.let { { Text(it) } },
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
             keyboardType = KeyboardType.NumberPassword,

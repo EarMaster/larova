@@ -7,7 +7,13 @@
   whole product in one mark, and why it is not a child, a hand or a heart like every other family
   app in the store.
 
-  The drawing stays inside the 66dp safe area, so no launcher mask can clip the arch.
+  The drawing stays inside the 66dp safe area, so no launcher mask can clip the arch. Its corners
+  are what has to fit, not its height: the ends of the threshold are the furthest points from the
+  centre, about 29dp out against a limit of 33. They used to sit past 35, which nothing clipped but
+  which left the threshold pressed against the edge of Samsung's squircle.
+
+  It also sits a dp above the middle on purpose. The threshold is the widest and heaviest part, so
+  a drawing centred by its bounding box reads as having slid down.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
@@ -17,12 +23,12 @@
     android:viewportHeight="108">
 
     <!-- The glow on the niche wall. -->
-    <path android:pathData="M54,35 a21,21 0 1,0 0,42 a21,21 0 1,0 0,-42z">
+    <path android:pathData="M54,34.96 a18.48,18.48 0 1,0 0,36.96 a18.48,18.48 0 1,0 0,-36.96z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:centerX="54"
-                android:centerY="56"
-                android:gradientRadius="21"
+                android:centerY="53.44"
+                android:gradientRadius="18.48"
                 android:type="radial">
                 <item android:color="#D9FFC46B" android:offset="0" />
                 <item android:color="#47FFC46B" android:offset="0.45" />
@@ -33,21 +39,21 @@
 
     <!-- The niche. -->
     <path
-        android:pathData="M36,76 L36,50 A18,18 0 0 1 72,50 L72,76"
+        android:pathData="M38.16,71.04 L38.16,48.16 A15.84,15.84 0 0 1 69.84,48.16 L69.84,71.04"
         android:strokeColor="#FBEFD9"
-        android:strokeWidth="6.5"
+        android:strokeWidth="5.72"
         android:strokeLineCap="butt" />
 
     <!-- The threshold. -->
     <path
-        android:pathData="M34,79 L74,79"
+        android:pathData="M36.4,73.68 L71.6,73.68"
         android:strokeColor="#FBEFD9"
-        android:strokeWidth="6.5"
+        android:strokeWidth="5.72"
         android:strokeLineCap="round" />
 
     <!-- The lamp. Amber, and the only amber in the icon — it means the same thing here as it does
          in the app: this is what is happening right now. -->
     <path
-        android:pathData="M54,48 a8,8 0 1,0 0,16 a8,8 0 1,0 0,-16z"
+        android:pathData="M54,46.4 a7.04,7.04 0 1,0 0,14.08 a7.04,7.04 0 1,0 0,-14.08z"
         android:fillColor="#FFC46B" />
 </vector>

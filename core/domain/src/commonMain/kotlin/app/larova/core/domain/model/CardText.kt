@@ -104,6 +104,36 @@ fun resolveCardText(
     return chosen?.let { card.showing(it) } ?: card.ownText()
 }
 
+/**
+ * What to draw: this text's words on the tile itself.
+ *
+ * A variant is stored as a whole tile, so it carries its own copy of everything that is not words —
+ * and a copy goes out of date. A number corrected on the tile, or an item ticked off on it, is
+ * changed in one place only, and a caregiver reading the Turkish was shown the other. So the words
+ * come from the variant and all the rest from [original], every time it is read. That also puts
+ * right what was stored before saving a tile brought its translations along.
+ *
+ * A variant whose lines do not match the tile's is shown as it was stored. Fitting it would guess
+ * which name belongs to which number, on a screen where nobody can check the guess.
+ */
+fun ResolvedCardText.payloadOn(original: CardPayload): CardPayload {
+    if (lang == null) return original
+    val variant = CardPayloadCodec.decodeOrNull(payload) ?: return original
+    return if (variant.hasTheLinesOf(original)) {
+        withTextFields(original, textFieldsOf(variant))
+    } else {
+        variant
+    }
+}
+
+private fun CardPayload.hasTheLinesOf(other: CardPayload): Boolean = when {
+    cardType != other.cardType -> false
+    // Counted both ways: two columns of three and three of two hold the same number of cells.
+    this is CardPayload.Table && other is CardPayload.Table ->
+        columns.size == other.columns.size && rows.map { it.size } == other.rows.map { it.size }
+    else -> textFieldsOf(this).size == textFieldsOf(other).size
+}
+
 private fun Card.ownText() = ResolvedCardText(
     title = title,
     subtitle = subtitle,

@@ -1,9 +1,16 @@
 package app.larova.core.domain
 
 import app.larova.core.domain.model.Card
+import app.larova.core.domain.model.CardPayload
+import app.larova.core.domain.model.CardPayloadCodec
 import app.larova.core.domain.model.CardText
 import app.larova.core.domain.model.CardType
+import app.larova.core.domain.model.CheckItem
+import app.larova.core.domain.model.PhoneEntry
+import app.larova.core.domain.model.ResolvedCardText
 import app.larova.core.domain.model.canonicalLanguageTag
+import app.larova.core.domain.model.payloadOn
+import app.larova.core.domain.model.phoneOf
 import app.larova.core.domain.model.resolveCardText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,6 +31,53 @@ import kotlin.uuid.Uuid
  */
 @OptIn(ExperimentalUuidApi::class)
 class CardTextResolutionTest {
+
+    /** A number corrected on the tile, read by somebody who does not read the tile's language. */
+    @Test
+    fun aTranslationIsShownWithTheTilesOwnNumbers() {
+        val shown = translated(phone("222" to "Arzt"), phone("2" to "Doktor"))
+
+        val person = (shown as CardPayload.Phone).people.single()
+        assertEquals("222" to "Doktor", person.number to person.displayName)
+    }
+
+    @Test
+    fun aTickShowsInEveryLanguage() {
+        val shown = translated(
+            CardPayload.Checklist(listOf(CheckItem("Zähne", done = true))),
+            CardPayload.Checklist(listOf(CheckItem("Dişler", done = false))),
+        )
+
+        assertEquals(CardPayload.Checklist(listOf(CheckItem("Dişler", done = true))), shown)
+    }
+
+    /** No guessing which name goes with which number: the pairs stay as they were stored. */
+    @Test
+    fun aTranslationWithOtherLinesIsShownAsItWasStored() {
+        val stored = phone("1" to "Anne", "2" to "Doktor")
+
+        assertEquals(stored, translated(phone("2" to "Arzt"), stored))
+    }
+
+    @Test
+    fun aTableOfTheSameSizeButAnotherShapeIsNotRefilled() {
+        val stored = CardPayload.Table(listOf("a", "b"), listOf(listOf("c", "d"), listOf("e", "f")))
+        val original = CardPayload.Table(listOf("A", "B", "C"), listOf(listOf("D", "E", "F")))
+
+        assertEquals(stored, translated(original, stored))
+    }
+
+    private fun translated(original: CardPayload, variant: CardPayload): CardPayload =
+        ResolvedCardText(
+            title = "Kutu",
+            subtitle = null,
+            payload = CardPayloadCodec.encode(variant),
+            lang = "tr",
+            possiblyOutOfDate = false,
+        ).payloadOn(original)
+
+    private fun phone(vararg people: Pair<String, String>) =
+        phoneOf(people.map { (number, name) -> PhoneEntry(displayName = name, number = number) })
 
     @Test
     fun theExactLanguageWinsOverOneThatIsMerelyClose() {

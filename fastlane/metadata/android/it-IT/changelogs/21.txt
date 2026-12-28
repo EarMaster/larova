@@ -1,0 +1,1 @@
+Sulle schede di chiamata ora puoi spostare una persona in alto o in basso. Prima di eliminare una riga viene chiesta conferma, così nulla scompare per sbaglio. Le schede tradotte mostrano sempre i numeri di telefono, gli indirizzi e le spunte attuali, e le traduzioni non perdono più righe. L'icona dell'app si vede meglio sui telefoni Samsung.

@@ -1,0 +1,1 @@
+Çağrı kartlarında artık bir kişiyi yukarı ya da aşağı taşıyabilirsiniz. Bir satırı silmeden önce onay istenir, böylece hiçbir şey yanlışlıkla kaybolmaz. Çevrilmiş kartlar her zaman güncel telefon numaralarını, adresleri ve işaretleri gösterir; çeviriler artık satır kaybetmez. Uygulama simgesi Samsung telefonlarda daha iyi görünür.

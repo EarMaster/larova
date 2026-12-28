@@ -17,6 +17,23 @@ file in the repo, this one has no column limit.
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-28
+
+### Added
+- The people on a call tile can be moved up or down, so the number that matters most can come first. The order changes in every language of the tile.
+
+### Changed
+- Removing a line — a phone number, a guide step, a checklist item, a table heading or row — is now a bin instead of a back arrow, and asks first, showing what is about to go. An empty line still goes at once.
+- Choosing a PIN says that it takes digits only before anything is typed, rather than after.
+- Writing a tile starts sentences, and people's names, with a capital letter where the keyboard supports it.
+
+### Fixed
+- A tile shown in another language always has the current phone numbers, web address, app and pictures. Correcting a number used to change it only in the language the tile was written in, so somebody reading the translation could still ring the old one. Tiles this already happened to are put right without being edited.
+- Ticking off a checklist item works when the list is shown in another language. The tick used to be stored without appearing.
+- Adding a line to a tile and moving it up no longer shifts the translated lines below it onto the wrong row.
+- A translation with a line still missing is no longer replaced by the original's words when it is saved, and a line added while writing a translation is kept.
+- The app icon no longer looks squeezed into Samsung's rounded shape. The drawing is a little smaller and sits higher.
+
 ## [1.1.4] - 2026-09-08
 
 ### Fixed

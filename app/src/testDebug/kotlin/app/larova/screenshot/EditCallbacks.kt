@@ -42,6 +42,7 @@ internal fun noOpEditCallbacks() = EditCardCallbacks(
     onContactChange = { _, _ -> },
     onAddContact = {},
     onRemoveContact = {},
+    onMoveContact = { _, _ -> },
     onWebUrlChange = {},
     onWebLabelChange = {},
     onLinkCaptionChange = {},
