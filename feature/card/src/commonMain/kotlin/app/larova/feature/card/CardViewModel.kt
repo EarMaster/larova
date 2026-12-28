@@ -5,11 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.larova.core.domain.media.ImageSize
 import app.larova.core.domain.model.CardPayload
-import app.larova.core.domain.model.CardPayloadCodec
 import app.larova.core.domain.model.CardText
 import app.larova.core.domain.model.UNSPECIFIED_LANGUAGE
 import app.larova.core.domain.model.parseUuidOrNull
 import app.larova.core.domain.model.plainTextOf
+import app.larova.core.domain.model.payloadOn
 import app.larova.core.domain.model.resolveCardText
 import app.larova.core.domain.usecase.Apps
 import app.larova.core.domain.usecase.Media
@@ -233,7 +233,9 @@ class CardViewModel(
             _state.value.copy(
                 title = shown.title,
                 colorToken = tile.card.colorToken,
-                payload = CardPayloadCodec.decodeOrNull(shown.payload) ?: tile.payload,
+                // The words of the language, on the tile as it is now: the numbers, the pictures and
+                // the ticks are never a translation's to have a say in.
+                payload = shown.payloadOn(tile.payload),
                 isLoading = false,
                 missing = false,
                 folderBoardId = (tile.payload as? CardPayload.Folder)?.boardId?.toString(),

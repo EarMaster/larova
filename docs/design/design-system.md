@@ -76,7 +76,7 @@ Files in [`../../brand/`](../../brand/):
 
 Import through **New → Image Asset** in Android Studio. The monochrome layer must go into the same `ic_launcher.xml`; without it, themed icons fall back to a grey placeholder.
 
-The outermost point of the drawing sits 32dp from centre against a 33dp safe radius — it survives every launcher mask.
+The outermost points of the drawing — the ends of the threshold — sit about 29dp from centre against a 33dp safe radius, so it survives every launcher mask with room to spare. Measure to those corners, not to the top of the arch: an earlier version did the latter, was really past 35dp, and looked squeezed inside Samsung's squircle. The drawing sits 1dp above the middle, because its weight is at the bottom.
 
 **Deliberately not used:** a child, a hand or a heart. Those three motifs occupy nearly every family app and are indistinguishable in a home screen grid. The arch is a rare shape in the store and therefore findable.
 

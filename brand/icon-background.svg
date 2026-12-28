@@ -6,7 +6,7 @@
       <stop offset="60%" stop-color="#221E3C"/>
       <stop offset="100%" stop-color="#171429"/>
     </radialGradient>
-    <radialGradient id="bgWarm" cx="50%" cy="52%" r="42%">
+    <radialGradient id="bgWarm" cx="50%" cy="49.5%" r="42%">
       <stop offset="0%" stop-color="#E0913A" stop-opacity=".30"/>
       <stop offset="100%" stop-color="#E0913A" stop-opacity="0"/>
     </radialGradient>

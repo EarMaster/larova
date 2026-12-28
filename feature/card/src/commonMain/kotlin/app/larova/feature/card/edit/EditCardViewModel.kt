@@ -22,8 +22,6 @@ import app.larova.core.domain.model.plainTextOf
 import app.larova.core.domain.model.reshapedToMatch
 import app.larova.core.domain.model.resolveCardText
 import app.larova.core.domain.model.tableOf
-import app.larova.core.domain.model.textFieldsOf
-import app.larova.core.domain.model.withTextFields
 import app.larova.core.domain.usecase.Apps
 import app.larova.core.domain.usecase.CardDraft
 import app.larova.core.domain.usecase.Folders
@@ -656,6 +654,11 @@ class EditCardViewModel(
         state.copy(contacts = remaining.ifEmpty { listOf(ContactDraft()) })
     }
 
+    /** Moves one person one place. The order is the order a caregiver reads the numbers in. */
+    fun onMoveContact(index: Int, offset: Int) = structural { state ->
+        state.copy(contacts = state.contacts.swapping(index, index + offset))
+    }
+
     fun onColumnChange(index: Int, text: String) = _state.update { state ->
         state.copy(
             columns = state.columns.mapIndexed { i, column -> if (i == index) text else column },
@@ -765,51 +768,44 @@ class EditCardViewModel(
         _state.update(edit)
     }
 
+    /** The lines every language of this tile has once the form is saved, or null for a new tile. */
+    private suspend fun sharedShapeOf(current: EditUiState): SharedShape? {
+        val stored = tile.observe(cardId ?: return null) ?: return null
+        val others = translations.textsFor(stored.card.id).first()
+            .filter { it.lang != current.editingLanguage }
+            .mapNotNull { CardPayloadCodec.decodeOrNull(it.payload) }
+        return SharedShape(form = current, stored = stored, others = others, edits = shapeEdits.toList())
+    }
+
     /**
-     * Brings every language this form is *not* showing into the shape it now has.
+     * Brings every language this form is *not* showing along with what was just saved.
      *
-     * Each one keeps its own words: the same edits are replayed against its own text, and the
-     * result is then fitted to the tile's structure by `reshapedToMatch`, so a language cannot end
-     * up a column short however it got there. A language the parent never opened gains an empty
-     * cell rather than losing what it says.
+     * Each keeps its own words. Everything else is the tile's: the lines there are, and what is on
+     * them that is not words. On **every** save rather than only after a line was added or moved,
+     * because a translation is stored as a whole tile — a corrected phone number that stayed in
+     * the original left the old one to be rung by whoever reads the tile in Turkish.
      *
-     * Without this the mismatch was silent and destructive. `withTextFields` refuses a wrong-length
-     * list, so a variant left behind by a structural edit showed the *original's* words the next
-     * time it was opened — and saving from that form wrote them over the translation.
+     * One that comes out the same is not written, so its date still says when somebody last
+     * touched it.
      */
-    private suspend fun propagateShape(current: EditUiState) {
-        if (shapeEdits.isEmpty()) return
+    private suspend fun bringOthersAlong(current: EditUiState, shape: SharedShape) {
         val id = parseUuidOrNull(cardId) ?: return
-        val stored = tile.observe(cardId.orEmpty()) ?: return
-
-        // The tile's own text. Already saved from the form when that is what was being written;
-        // otherwise it is a language like any other and has the edits replayed onto it.
-        val original = if (current.editingLanguage == null) {
-            stored.payload
-        } else {
-            replayShape(stored.card, stored.payload).also { tile.save(draftOf(stored.card, it)) }
-        }
-
         translations.textsFor(id).first()
             .filter { it.lang != current.editingLanguage }
             .forEach { text ->
-                val payload = CardPayloadCodec.decodeOrNull(text.payload) ?: return@forEach
-                translations.save(
-                    cardId = id,
-                    lang = text.lang,
-                    title = text.title,
-                    subtitle = text.subtitle,
-                    payload = CardPayloadCodec.encode(
-                        reshapedToMatch(replayShape(stored.card, payload), original),
-                    ),
-                )
+                val words = CardPayloadCodec.decodeOrNull(text.payload) ?: return@forEach
+                val payload = shape.fitted(words)
+                if (payload != words) {
+                    translations.save(
+                        cardId = id,
+                        lang = text.lang,
+                        title = text.title,
+                        subtitle = text.subtitle,
+                        payload = CardPayloadCodec.encode(payload),
+                    )
+                }
             }
-        shapeEdits.clear()
     }
-
-    /** One language's words with this screen's shape changes played over them, in order. */
-    private fun replayShape(card: Card, payload: CardPayload): CardPayload =
-        shapeEdits.fold(Tile(card, payload).toEditState()) { state, edit -> edit(state) }.toPayload()
 
     /** The stored tile as a draft, with one thing about it changed. */
     private fun draftOf(card: Card, payload: CardPayload) = CardDraft(
@@ -841,19 +837,21 @@ class EditCardViewModel(
      */
     private suspend fun persist(): Boolean {
         val current = _state.value
-        if (current.editingLanguage != null) {
-            // The tile first: the words about to be written are written *into* its structure, so
-            // that structure has to be the new one before they go anywhere near it.
-            propagateShape(current)
-            return persistTranslation(current, current.editingLanguage)
+        val shape = sharedShapeOf(current)
+        val written = if (current.editingLanguage == null) {
+            persistTile(current, shape)
+        } else {
+            // No tile to translate any more: it went while the form was open.
+            shape != null && persistTranslation(current, current.editingLanguage, shape)
         }
-        if (!persistTile(current)) return false
-        // The tile is the new shape now, and the other languages are brought to it.
-        propagateShape(current)
-        return true
+        if (written && shape != null) {
+            bringOthersAlong(current, shape)
+            shapeEdits.clear()
+        }
+        return written
     }
 
-    private suspend fun persistTile(current: EditUiState): Boolean {
+    private suspend fun persistTile(current: EditUiState, shape: SharedShape?): Boolean {
         // Unreachable from the screen: the overlay covers Save along with the rest of the form.
         // Kept as a backstop so no future entry point can write a tile of a type nobody paid for,
         // and silent because there is no way to arrive here with something to explain.
@@ -876,7 +874,8 @@ class EditCardViewModel(
                 subtitle = current.subtitle,
                 colorToken = current.colorToken,
                 icon = current.symbolKey,
-                payload = current.copy(folderBoardId = folderBoardId).toPayload(),
+                payload = shape?.original?.takeIf { current.type != CardType.FOLDER }
+                    ?: current.copy(folderBoardId = folderBoardId).toPayload(),
                 locale = current.locale,
             ),
         )
@@ -898,32 +897,29 @@ class EditCardViewModel(
     /**
      * Writes one language of the tile.
      *
-     * The payload is built by putting the edited words back into **the original's** structure, so
-     * the variant is the same kind of tile with the same shape whatever was typed. A guide's
-     * pictures and a call tile's numbers cannot be lost by typing, because they are never among the
-     * boxes. The refusals inside `SaveCardText` are the second line of defence rather than the
-     * first.
+     * The payload is the edited words put back into **the original's** structure, so the variant is
+     * the same kind of tile with the same shape whatever was typed. A guide's pictures and a call
+     * tile's numbers cannot be lost by typing, because they are never among the words. If the
+     * structure itself changed on this screen the tile is written first, so that it is the new one
+     * the words go into.
      */
-    private suspend fun persistTranslation(current: EditUiState, lang: String): Boolean {
+    private suspend fun persistTranslation(
+        current: EditUiState,
+        lang: String,
+        shape: SharedShape,
+    ): Boolean {
         if (current.title.isBlank()) {
             _state.update { it.copy(titleMissing = true) }
             return false
         }
-        val id = parseUuidOrNull(cardId) ?: return false
-        val original = tile.observe(cardId.orEmpty()) ?: return false
-        // The form is the whole editor, so what it produces is a whole payload — and the words are
-        // taken out of it and put back into **the original's** structure rather than stored as they
-        // came. The controls that would change the structure are read-only while a language is
-        // open, so this cannot differ from what was typed; it is here because "a variant is the
-        // same kind of tile" should be true because of how it is written, not because every form
-        // control remembered to be disabled.
-        val words = textFieldsOf(current.toPayload())
+        val stored = tile.observe(cardId.orEmpty()) ?: return false
+        if (shapeEdits.isNotEmpty()) tile.save(draftOf(stored.card, shape.original))
         val result = translations.save(
-            cardId = id,
+            cardId = stored.card.id,
             lang = lang,
             title = current.title,
             subtitle = current.subtitle.takeIf { it.isNotBlank() },
-            payload = CardPayloadCodec.encode(withTextFields(original.payload, words)),
+            payload = CardPayloadCodec.encode(shape.formWords()),
         )
         if (result is SaveCardText.Result.TitleMissing) {
             _state.update { it.copy(titleMissing = true) }
@@ -1044,10 +1040,12 @@ class EditCardViewModel(
             return
         }
         val existing = translations.textsFor(stored.card.id).first().firstOrNull { it.lang == lang }
-        val words = existing
+        // Fitted rather than refused when the two do not match: a gap is something a parent can see
+        // and fill, and the original's words in its place are something they would save over it.
+        val payload = existing
             ?.let { CardPayloadCodec.decodeOrNull(it.payload) }
-            ?.let { textFieldsOf(it) }
-        val payload = words?.let { withTextFields(stored.payload, it) } ?: stored.payload
+            ?.let { reshapedToMatch(it, stored.payload) }
+            ?: stored.payload
         _state.value = Tile(stored.card, payload).toEditState().named().keeping(_state.value).copy(
             editingLanguage = lang,
             editingLanguageName = translations.nameOf(lang),
@@ -1073,7 +1071,7 @@ class EditCardViewModel(
         val stored = tile.observe(cardId.orEmpty()) ?: return
         // What is on screen, in the original's structure — the same rule the save uses, so the
         // words handed to a translator are the words that would be stored.
-        val payload = withTextFields(stored.payload, textFieldsOf(current.toPayload()))
+        val payload = reshapedToMatch(current.everyLine(), stored.payload)
         val text = plainTextOf(
             title = current.title,
             subtitle = current.subtitle.takeIf { it.isNotBlank() },
@@ -1220,7 +1218,7 @@ private fun <T> List<T>.swapping(a: Int, b: Int): List<T> {
     return toMutableList().also { it[a] = this[b]; it[b] = this[a] }
 }
 
-private fun EditUiState.toPayload(): CardPayload = when (type) {
+internal fun EditUiState.toPayload(): CardPayload = when (type) {
     CardType.GUIDE -> guidePayload()
     CardType.CHECKLIST -> checklistPayload()
     CardType.NOTE -> CardPayload.Note(text = noteText.trim())
@@ -1340,7 +1338,7 @@ private fun EditUiState.refusal(): EditUiState? = when {
 private val MEDIA_TYPES = setOf(CardType.VIDEO, CardType.AUDIO)
 
 /** Existing content into editor fields. Ticked items keep their state; editing text is not undoing. */
-private fun Tile.toEditState(): EditUiState {
+internal fun Tile.toEditState(): EditUiState {
     val base = EditUiState(
         isNew = false,
         type = card.type,

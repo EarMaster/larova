@@ -303,6 +303,35 @@ val Translate: ImageVector by lazy {
 }
 
 /** Every icon above is drawn in the same 24×24 viewport at the same weight. */
+/**
+ * Taking a line out of a list. Not mirrored: a bin has no direction.
+ *
+ * Its own drawing because the back arrow used to stand in for this, beside two more of the same
+ * arrow turned to mean up and down — three directions, one of which destroyed something.
+ */
+val Trash: ImageVector by lazy {
+    uiIcon("Trash") {
+        line(4f, 7f, 20f, 7f)
+        line(10f, 11f, 10f, 17f)
+        line(14f, 11f, 14f, 17f)
+        path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = STROKE,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(6f, 7f)
+            lineTo(7f, 21f)
+            lineTo(17f, 21f)
+            lineTo(18f, 7f)
+            moveTo(9f, 7f)
+            lineTo(9f, 3f)
+            lineTo(15f, 3f)
+            lineTo(15f, 7f)
+        }
+    }
+}
+
 private const val STROKE = 2f
 
 private fun uiIcon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
